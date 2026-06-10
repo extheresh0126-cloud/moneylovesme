@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>moneylovesme</title>
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#f5a623">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="moneylovesme">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #1a1a1a;
+    --bg3: #222222;
+    --orange: #f5a623;
+    --orange-dim: #c47d0e;
+    --red: #e05252;
+    --blue: #4a9eff;
+    --green: #4ade80;
+    --text: #ffffff;
+    --text2: #aaaaaa;
+    --text3: #666666;
+    --border: #333333;
+    --radius: 12px;
+  }
+  html, body { height: 100%; background: var(--bg); color: var(--text); font-family: -apple-system, 'PingFang SC', 'Noto Sans SC', sans-serif; overflow: hidden; }
+  #app { display: flex; flex-direction: column; height: 100vh; height: 100dvh; }
+
+  /* HEADER */
+  .header { padding: 12px 16px 8px; background: var(--bg); flex-shrink: 0; }
+  .header-top { display: flex; align-items: center; justify-content: space-between; }
+  .logo { display: flex; align-items: center; gap: 8px; font-size: 22px; font-weight: 700; color: var(--orange); }
+  .logo-icon { font-size: 24px; }
+  .today-spend { font-size: 13px; color: var(--text2); }
+  .today-spend span { color: var(--orange); font-weight: 600; }
+
+  /* TABS */
+  .tabs { display: flex; gap: 6px; padding: 8px 16px; background: var(--bg); flex-shrink: 0; }
+  .tab { flex: 1; padding: 8px 4px; border-radius: 20px; background: var(--bg3); border: none; color: var(--text2); font-size: 13px; cursor: pointer; transition: all 0.2s; }
+  .tab.active { background: var(--orange); color: #000; font-weight: 600; }
+  .tab-icon { font-size: 16px; }
+
+  /* PAGES */
+  .pages { flex: 1; overflow: hidden; position: relative; }
+  .page { position: absolute; inset: 0; overflow-y: auto; padding: 12px 16px 100px; display: none; }
+  .page.active { display: block; }
+
+  /* ===== 记账 PAGE ===== */
+  .chat-area { display: flex; flex-direction: column; gap: 12px; }
+  .chat-bubble { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; font-size: 14px; line-height: 1.8; color: var(--text2); }
+  .chat-bubble .example { color: var(--text); }
+  .messages { display: flex; flex-direction: column; gap: 8px; }
+  .msg { max-width: 85%; padding: 10px 14px; border-radius: 16px; font-size: 14px; line-height: 1.5; }
+  .msg.user { background: var(--orange); color: #000; font-weight: 500; align-self: flex-end; border-bottom-right-radius: 4px; }
+  .msg.bot { background: var(--bg2); color: var(--text); align-self: flex-start; border-bottom-left-radius: 4px; }
+  .msg.bot.success { border-left: 3px solid var(--green); }
+  .msg.bot.error { border-left: 3px solid var(--red); }
+  .msg-time { font-size: 11px; opacity: 0.5; margin-top: 4px; text-align: right; }
+  .input-bar { position: fixed; bottom: 0; left: 0; right: 0; padding: 10px 12px; background: var(--bg); border-top: 1px solid var(--border); display: flex; gap: 8px; z-index: 100; }
+  .input-bar input { flex: 1; background: var(--bg3); border: none; border-radius: 20px; padding: 10px 16px; color: var(--text); font-size: 15px; outline: none; }
+  .input-bar input::placeholder { color: var(--text3); }
+  .send-btn { width: 42px; height: 42px; border-radius: 50%; background: var(--orange); border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+
+  /* ===== 固定 PAGE ===== */
+  .fixed-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; color: var(--text2); font-size: 13px; }
+  .select-all-btn { background: var(--bg3); border: none; color: var(--text2); padding: 6px 14px; border-radius: 16px; font-size: 13px; cursor: pointer; }
+  .fixed-item { background: var(--bg2); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 8px; display: flex; align-items: center; gap: 12px; }
+  .fixed-item input[type=checkbox] { width: 20px; height: 20px; accent-color: var(--orange); flex-shrink: 0; cursor: pointer; }
+  .fixed-item-icon { font-size: 20px; flex-shrink: 0; }
+  .fixed-item-info { flex: 1; }
+  .fixed-item-name { font-size: 15px; font-weight: 500; }
+  .fixed-item-cat { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .fixed-item-input { display: flex; align-items: center; gap: 6px; color: var(--text2); font-size: 13px; }
+  .fixed-item-input input { width: 80px; background: var(--bg3); border: none; border-radius: 8px; padding: 6px 10px; color: var(--text); font-size: 14px; text-align: right; outline: none; }
+  .fixed-footer { position: fixed; bottom: 0; left: 0; right: 0; padding: 10px 16px; background: var(--bg); border-top: 1px solid var(--border); z-index: 100; }
+  .fixed-footer-info { display: flex; justify-content: space-between; font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+  .fixed-footer-info span:last-child { color: var(--orange); font-weight: 600; }
+  .record-btn { width: 100%; padding: 14px; background: var(--orange); border: none; border-radius: var(--radius); font-size: 16px; font-weight: 600; cursor: pointer; color: #000; }
+
+  /* ===== 统计 PAGE ===== */
+  .stats-filter { display: flex; gap: 8px; margin-bottom: 14px; }
+  .filter-btn { padding: 6px 16px; border-radius: 20px; background: var(--bg3); border: none; color: var(--text2); font-size: 13px; cursor: pointer; }
+  .filter-btn.active { background: var(--orange); color: #000; font-weight: 600; }
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat-card { background: var(--bg2); border-radius: var(--radius); padding: 14px; }
+  .stat-card-label { font-size: 12px; color: var(--text2); margin-bottom: 6px; display: flex; align-items: center; gap: 4px; }
+  .stat-card-value { font-size: 22px; font-weight: 700; }
+  .stat-card-value.income { color: var(--text); }
+  .stat-card-value.expense { color: var(--orange); }
+  .stat-card-value.saving { color: var(--blue); }
+  .stat-card-value.balance { color: var(--text); }
+  .budget-card { background: var(--bg2); border-radius: var(--radius); padding: 16px; margin-bottom: 10px; }
+  .budget-title { font-size: 14px; font-weight: 500; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .budget-empty { font-size: 13px; color: var(--text3); text-align: center; padding: 8px 0; }
+  .budget-bar-wrap { margin-top: 8px; }
+  .budget-bar-bg { height: 8px; background: var(--bg3); border-radius: 4px; overflow: hidden; }
+  .budget-bar-fill { height: 100%; border-radius: 4px; background: var(--orange); transition: width 0.5s; }
+  .budget-bar-info { display: flex; justify-content: space-between; font-size: 12px; color: var(--text2); margin-top: 4px; }
+  .custom-query-btn { width: 100%; padding: 14px; background: var(--bg2); border: none; border-radius: var(--radius); color: var(--text2); font-size: 14px; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; margin-bottom: 12px; }
+  .chart-placeholder { background: var(--bg2); border-radius: var(--radius); padding: 40px 16px; text-align: center; }
+  .chart-placeholder .icon { font-size: 48px; margin-bottom: 8px; }
+  .chart-placeholder p { color: var(--text3); font-size: 13px; }
+  .cat-breakdown { background: var(--bg2); border-radius: var(--radius); padding: 14px; margin-top: 10px; }
+  .cat-breakdown-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; }
+  .cat-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .cat-row-icon { font-size: 18px; width: 24px; }
+  .cat-row-info { flex: 1; }
+  .cat-row-name { font-size: 13px; }
+  .cat-row-bar { height: 4px; background: var(--bg3); border-radius: 2px; margin-top: 4px; overflow: hidden; }
+  .cat-row-bar-fill { height: 100%; background: var(--orange); border-radius: 2px; }
+  .cat-row-amount { font-size: 13px; color: var(--orange); font-weight: 500; white-space: nowrap; }
+
+  /* ===== 记录 PAGE ===== */
+  .record-filters { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
+  .record-month-chip { padding: 6px 14px; border-radius: 20px; background: var(--bg3); border: none; color: var(--text2); font-size: 13px; cursor: pointer; }
+  .record-month-chip.active { background: var(--orange); color: #000; font-weight: 600; }
+  .record-empty { text-align: center; padding: 60px 20px; }
+  .record-empty .icon { font-size: 56px; margin-bottom: 12px; }
+  .record-empty p { color: var(--text3); font-size: 14px; }
+  .record-group { margin-bottom: 14px; }
+  .record-group-date { font-size: 12px; color: var(--text3); margin-bottom: 8px; font-weight: 500; padding: 0 2px; }
+  .record-item { background: var(--bg2); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
+  .record-item-icon { font-size: 22px; flex-shrink: 0; }
+  .record-item-info { flex: 1; }
+  .record-item-cat { font-size: 14px; font-weight: 500; }
+  .record-item-note { font-size: 12px; color: var(--text3); margin-top: 2px; }
+  .record-item-amount { font-size: 15px; font-weight: 600; }
+  .record-item-amount.expense { color: var(--orange); }
+  .record-item-amount.income { color: var(--green); }
+  .record-item-amount.saving { color: var(--blue); }
+
+  /* ===== 设置 PAGE ===== */
+  .settings-section { margin-bottom: 16px; }
+  .settings-add { background: var(--bg2); border-radius: var(--radius); padding: 14px; margin-bottom: 12px; }
+  .settings-add-title { font-size: 14px; font-weight: 500; margin-bottom: 12px; display: flex; align-items: center; gap: 6px; color: var(--text2); }
+  .settings-add-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .emoji-picker-btn { width: 44px; height: 44px; border-radius: 10px; background: var(--bg3); border: none; font-size: 20px; cursor: pointer; flex-shrink: 0; }
+  .settings-input { flex: 1; background: var(--bg3); border: none; border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; }
+  .settings-input::placeholder { color: var(--text3); }
+  .add-cat-btn { width: 100%; padding: 12px; background: var(--orange); border: none; border-radius: 10px; font-size: 15px; font-weight: 600; color: #000; cursor: pointer; margin-top: 4px; }
+  .cat-list-item { background: var(--bg2); border-radius: var(--radius); padding: 12px 16px; margin-bottom: 6px; display: flex; align-items: center; gap: 12px; }
+  .cat-list-icon { font-size: 22px; flex-shrink: 0; }
+  .cat-list-info { flex: 1; }
+  .cat-list-name { font-size: 14px; font-weight: 500; }
+  .cat-list-keywords { font-size: 12px; color: var(--text3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 200px; }
+  .cat-action { background: none; border: none; font-size: 13px; cursor: pointer; padding: 4px 8px; border-radius: 6px; }
+  .cat-action.edit { color: var(--text2); }
+  .cat-action.del { color: var(--red); }
+
+  /* MODAL */
+  .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 200; display: none; align-items: center; justify-content: center; padding: 20px; }
+  .modal-overlay.open { display: flex; }
+  .modal { background: var(--bg2); border-radius: 16px; padding: 20px; width: 100%; max-width: 360px; }
+  .modal h3 { font-size: 16px; font-weight: 600; margin-bottom: 16px; }
+  .modal-input { width: 100%; background: var(--bg3); border: none; border-radius: 10px; padding: 10px 14px; color: var(--text); font-size: 14px; outline: none; margin-bottom: 10px; }
+  .modal-input::placeholder { color: var(--text3); }
+  .modal-btns { display: flex; gap: 8px; margin-top: 8px; }
+  .modal-btn { flex: 1; padding: 12px; border: none; border-radius: 10px; font-size: 15px; cursor: pointer; font-weight: 600; }
+  .modal-btn.cancel { background: var(--bg3); color: var(--text2); }
+  .modal-btn.confirm { background: var(--orange); color: #000; }
+
+  /* TOAST */
+  .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: rgba(30,30,30,0.95); border: 1px solid var(--border); color: var(--text); padding: 10px 20px; border-radius: 20px; font-size: 14px; z-index: 300; opacity: 0; transition: opacity 0.3s; white-space: nowrap; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  /* EMOJI GRID */
+  .emoji-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; max-height: 200px; overflow-y: auto; margin-top: 8px; }
+  .emoji-option { font-size: 22px; padding: 6px; border-radius: 8px; cursor: pointer; text-align: center; background: var(--bg3); border: none; }
+  .emoji-option:hover, .emoji-option.selected { background: var(--orange); }
+
+  /* scrollbar */
+  ::-webkit-scrollbar { width: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <!-- HEADER -->
+  <div class="header">
+    <div class="header-top">
+      <div class="logo"><span class="logo-icon">💸</span> moneylovesme</div>
+      <div class="today-spend">今日支出 <span id="todaySpend">RM0.00</span></div>
+    </div>
+  </div>
+
+  <!-- TABS -->
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('jizhang')">记账</button>
+    <button class="tab" onclick="switchTab('guding')">固定</button>
+    <button class="tab" onclick="switchTab('tongji')">统计</button>
+    <button class="tab" onclick="switchTab('jilu')">记录</button>
+    <button class="tab tab-icon" onclick="switchTab('settings')">⚙️</button>
+  </div>
+
+  <!-- PAGES -->
+  <div class="pages">
+
+    <!-- 记账 -->
+    <div class="page active" id="page-jizhang">
+      <div class="chat-area">
+        <div class="chat-bubble">
+          嗨！记账、记收入、记储蓄都行 😊<br><br>
+          <span class="example">💸 「午餐 12」→ 支出</span><br>
+          <span class="example">💰 「薪水 8000」→ 收入</span><br>
+          <span class="example">🏦 「储蓄 ryt 2000」→ 储蓄</span><br>
+          <span class="example">✏️ 「改」修改上一条</span><br>
+          <span class="example">🗑️ 「删除」删除上一条</span><br><br>
+          支持指定日期：「昨天 午餐 12」「6/3 咖啡 8」
+        </div>
+        <div class="messages" id="messages"></div>
+      </div>
+      <div style="height:60px"></div>
+    </div>
+
+    <!-- 固定 -->
+    <div class="page" id="page-guding">
+      <div class="fixed-header">
+        <span>勾选要记录的</span>
+        <button class="select-all-btn" onclick="toggleSelectAll()">全选</button>
+      </div>
+      <div id="fixedList"></div>
+      <div style="height:80px"></div>
+      <div class="fixed-footer">
+        <div class="fixed-footer-info">
+          <span id="fixedCount">已选 0 项</span>
+          <span id="fixedTotal">RM0.00</span>
+        </div>
+        <button class="record-btn" onclick="recordFixed()">📌 记录已选开销</button>
+      </div>
+    </div>
+
+    <!-- 统计 -->
+    <div class="page" id="page-tongji">
+      <div class="stats-filter">
+        <button class="filter-btn active" onclick="setStatsFilter('all',this)">全部</button>
+        <button class="filter-btn" id="statsMonthBtn" onclick="setStatsFilter('month',this)">2026-06</button>
+      </div>
+      <div class="stats-grid">
+        <div class="stat-card">
+          <div class="stat-card-label">💰 收入</div>
+          <div class="stat-card-value income" id="statIncome">RM0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">💸 支出</div>
+          <div class="stat-card-value expense" id="statExpense">RM0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">🏦 储蓄</div>
+          <div class="stat-card-value saving" id="statSaving">RM0.00</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-card-label">📊 结余</div>
+          <div class="stat-card-value balance" id="statBalance">RM0.00</div>
+        </div>
+      </div>
+      <div class="budget-card" id="budgetCard">
+        <div class="budget-title">📋 月度预算</div>
+        <div class="budget-empty" id="budgetInfo">请先记录本月收入，才能计算预算 💰</div>
+      </div>
+      <button class="custom-query-btn" onclick="showCustomQuery()">🔍 自定义区间查询</button>
+      <div id="catBreakdown"></div>
+    </div>
+
+    <!-- 记录 -->
+    <div class="page" id="page-jilu">
+      <div class="record-filters">
+        <button class="record-month-chip active" onclick="setRecordFilter('all',this)">全部</button>
+        <button class="record-month-chip active" id="recordMonthChip" onclick="setRecordFilter('month',this)">2026-06</button>
+      </div>
+      <div id="recordList"></div>
+    </div>
+
+    <!-- 设置 -->
+    <div class="page" id="page-settings">
+      <div class="settings-add">
+        <div class="settings-add-title">➕ 添加分类</div>
+        <div class="settings-add-row">
+          <button class="emoji-picker-btn" id="newEmojiBtn" onclick="openEmojiPicker()">😀</button>
+          <input class="settings-input" id="newCatName" placeholder="分类名称">
+        </div>
+        <input class="settings-input" id="newCatKeywords" placeholder="关键词（逗号分隔）" style="width:100%">
+        <div id="emojiGrid" style="display:none" class="emoji-grid"></div>
+        <button class="add-cat-btn" onclick="addCategory()">添加</button>
+      </div>
+      <div id="catListSettings"></div>
+    </div>
+
+  </div><!-- /pages -->
+</div><!-- /app -->
+
+<!-- INPUT BAR (only for 记账) -->
+<div class="input-bar" id="inputBar">
+  <input type="text" id="chatInput" placeholder="昨天 午餐 12 / 薪水 8000 / 改 / 删除" 
+         onkeydown="if(event.key==='Enter')sendMessage()">
+  <button class="send-btn" onclick="sendMessage()">↑</button>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="modal">
+  <div class="modal">
+    <h3 id="modalTitle">编辑</h3>
+    <input class="modal-input" id="modalInput1" placeholder="">
+    <input class="modal-input" id="modalInput2" placeholder="" style="display:none">
+    <input class="modal-input" id="modalInput3" placeholder="" style="display:none">
+    <div class="modal-btns">
+      <button class="modal-btn cancel" onclick="closeModal()">取消</button>
+      <button class="modal-btn confirm" id="modalConfirm" onclick="">确认</button>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<script>
+// ==================== STATE ====================
+let state = JSON.parse(localStorage.getItem('mh_state') || 'null') || {
+  records: [],
+  categories: [
+    { id: 'c1', icon: '🍜', name: '餐饮', keywords: '吃,午餐,晚餐,早餐,喝,cafe,饭,餐,咖啡,tea,奶,lunch,dinner,breakfast,food,makan,kopitiam,麦当劳,kfc,mcdonalds' },
+    { id: 'c2', icon: '🚗', name: '交通', keywords: 'toll,parking,grab,uber,bus,train,mrt,lrt,车费,touch&go' },
+    { id: 'c3', icon: '⛽', name: '车油', keywords: '油,petrol,fuel,加油,shell,petronas,caltex' },
+    { id: 'c4', icon: '🛒', name: '日常用品', keywords: '超市,日用,grocery,watson,guardian,aeon,tesco,mydin,家乐福' },
+    { id: 'c5', icon: '🏠', name: '租金', keywords: '租金,rent,房租' },
+    { id: 'c6', icon: '🏡', name: 'Household', keywords: 'household,maintenance,维护费,管理费' },
+    { id: 'c7', icon: '💊', name: '保健', keywords: '药,医,clinic,pharmacy,doctor,保健,vitamin,supplement' },
+    { id: 'c8', icon: '🛡️', name: '保险', keywords: '保险,insurance,aia,prudential,allianz' },
+    { id: 'c9', icon: '🎬', name: '娱乐', keywords: '电影,玩,游戏,movie,game,karaoke,concert,netflix,spotify' },
+    { id: 'c10', icon: '🛍️', name: 'Shopee', keywords: 'shopee,lazada,淘宝,taobao,网购,online' },
+    { id: 'c11', icon: '🏦', name: '贷款', keywords: '贷款,loan,还贷,分期,installment,供车,ptptn,asb' },
+    { id: 'c12', icon: '👨‍👩‍👧', name: '家用', keywords: '家用,给爸,给妈,family,父母,家里,给家' },
+    { id: 'c13', icon: '💡', name: '水电费', keywords: '电费,水费,electricity,water,tnb,tenaga,syabas' },
+    { id: 'c14', icon: '🌐', name: '网费', keywords: '网费,wifi,broadband,internet,unifi,maxis,celcom' },
+    { id: 'c15', icon: '📱', name: '手机费', keywords: '手机费,话费,topup,reload,电话费,celcom,digi,maxis,u mobile' },
+  ],
+  fixedItems: [
+    { catId: 'c8', name: '保险', amount: 0, autoRecur: false },
+    { catId: 'c13', name: '电费', amount: 0, autoRecur: false },
+    { catId: 'c13', name: '水费', amount: 0, autoRecur: false },
+    { catId: 'c14', name: '网费', amount: 0, autoRecur: false },
+  ],
+  lastAutoRecurMonth: '',
+  statsFilter: 'month',
+  recordFilter: 'month',
+};
+
+function save() { localStorage.setItem('mh_state', JSON.stringify(state)); }
+
+// ==================== TABS ====================
+let currentTab = 'jizhang';
+function switchTab(tab) {
+  currentTab = tab;
+  document.querySelectorAll('.tab').forEach((t,i) => {
+    const tabs = ['jizhang','guding','tongji','jilu','settings'];
+    t.classList.toggle('active', tabs[i] === tab);
+  });
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.getElementById('page-'+tab).classList.add('active');
+  document.getElementById('inputBar').style.display = tab === 'jizhang' ? 'flex' : 'none';
+  if(tab === 'tongji') renderStats();
+  if(tab === 'jilu') renderRecords();
+  if(tab === 'settings') renderCatSettings();
+  if(tab === 'guding') renderFixed();
+}
+
+// ==================== DATE UTILS ====================
+function today() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function currentMonth() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}`;
+}
+function parseDate(str) {
+  // 「昨天」「前天」「6/3」「6-3」
+  const d = new Date();
+  if(str === '昨天') { d.setDate(d.getDate()-1); }
+  else if(str === '前天') { d.setDate(d.getDate()-2); }
+  else {
+    const m = str.match(/^(\d{1,2})[\/\-](\d{1,2})$/);
+    if(m) { d.setMonth(parseInt(m[1])-1); d.setDate(parseInt(m[2])); }
+    else return today();
+  }
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function formatDate(ds) {
+  const d = new Date(ds);
+  const days = ['日','一','二','三','四','五','六'];
+  return `${ds} 周${days[d.getDay()]}`;
+}
+function formatRM(n) { return 'RM'+n.toFixed(2); }
+
+// ==================== CATEGORIZE ====================
+function categorize(text) {
+  const t = text.toLowerCase();
+  // income keywords
+  const incomeKw = ['薪水','salary','income','收入','工资','奖金','bonus','佣金','commission','dividend','股息','ryt','储蓄','saving','存款'];
+  const savingKw = ['储蓄','saving','ryt','存款','存'];
+  for(const kw of savingKw) if(t.includes(kw)) return { type:'saving', cat: { icon:'🏦', name:'储蓄', id:'saving' } };
+  for(const kw of incomeKw) if(t.includes(kw)) return { type:'income', cat: { icon:'💰', name:'收入', id:'income' } };
+  // category match
+  for(const cat of state.categories) {
+    const kws = cat.keywords.toLowerCase().split(',').map(k=>k.trim());
+    for(const kw of kws) if(kw && t.includes(kw)) return { type:'expense', cat };
+  }
+  return { type:'expense', cat: { icon:'💸', name:'其他', id:'other' } };
+}
+
+// ==================== PARSE INPUT ====================
+function parseInput(raw) {
+  raw = raw.trim();
+  if(raw === '改' || raw.startsWith('改 ') || raw.startsWith('修改')) return { action: 'edit' };
+  if(raw === '删除' || raw === '删') return { action: 'delete' };
+
+  // check for date prefix
+  let dateStr = today();
+  let text = raw;
+  const datePrefixes = ['昨天','前天'];
+  const dateRe = /^(\d{1,2}[\/\-]\d{1,2})\s+/;
+  for(const dp of datePrefixes) {
+    if(raw.startsWith(dp+' ') || raw.startsWith(dp+'　')) {
+      dateStr = parseDate(dp);
+      text = raw.slice(dp.length).trim();
+      break;
+    }
+  }
+  const dm = raw.match(dateRe);
+  if(dm) { dateStr = parseDate(dm[1]); text = raw.slice(dm[0].length).trim(); }
+
+  // extract amount — last number
+  const amounts = text.match(/\d+(\.\d+)?/g);
+  if(!amounts) return null;
+  const amount = parseFloat(amounts[amounts.length-1]);
+  const desc = text.replace(/\d+(\.\d+)?/g,'').trim().replace(/\s+/g,' ');
+
+  const { type, cat } = categorize(text);
+  return { action: 'add', date: dateStr, amount, desc, type, cat };
+}
+
+// ==================== SEND MESSAGE ====================
+let lastRecord = null;
+function sendMessage() {
+  const input = document.getElementById('chatInput');
+  const raw = input.value.trim();
+  if(!raw) return;
+  input.value = '';
+
+  addMsg(raw, 'user');
+
+  const parsed = parseInput(raw);
+  if(!parsed) { addMsg('😕 看不懂这条，请输入如「午餐 12」或「薪水 8000」', 'bot error'); return; }
+
+  if(parsed.action === 'delete') {
+    if(!lastRecord) { addMsg('😕 没有可以删除的记录', 'bot error'); return; }
+    state.records = state.records.filter(r => r.id !== lastRecord.id);
+    addMsg(`🗑️ 已删除：${lastRecord.cat.icon} ${lastRecord.desc || lastRecord.cat.name} ${formatRM(lastRecord.amount)}`, 'bot');
+    lastRecord = null; save(); updateTodaySpend(); return;
+  }
+  if(parsed.action === 'edit') {
+    if(!lastRecord) { addMsg('😕 没有可以修改的记录', 'bot error'); return; }
+    openEditModal(lastRecord); return;
+  }
+
+  const record = {
+    id: Date.now()+'',
+    date: parsed.date,
+    amount: parsed.amount,
+    desc: parsed.desc,
+    type: parsed.type,
+    cat: parsed.cat,
+    ts: Date.now()
+  };
+  state.records.unshift(record);
+  lastRecord = record;
+  save(); updateTodaySpend();
+
+  const typeLabel = parsed.type === 'income' ? '收入' : parsed.type === 'saving' ? '储蓄' : '支出';
+  const typeColor = parsed.type === 'income' ? '✅' : parsed.type === 'saving' ? '🏦' : '💸';
+  addMsg(`${typeColor} ${parsed.cat.icon} ${parsed.cat.name}\n${parsed.desc ? parsed.desc+' · ' : ''}${formatRM(parsed.amount)} · ${typeLabel}\n📅 ${parsed.date}`, 'bot success');
+}
+
+function addMsg(text, type) {
+  const msgs = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'msg ' + type;
+  const now = new Date();
+  const timeStr = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}`;
+  div.innerHTML = text.replace(/\n/g,'<br>') + `<div class="msg-time">${timeStr}</div>`;
+  msgs.appendChild(div);
+  div.scrollIntoView({ behavior: 'smooth' });
+}
+
+// ==================== TODAY SPEND ====================
+function updateTodaySpend() {
+  const t = today();
+  const total = state.records.filter(r => r.date === t && r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+  document.getElementById('todaySpend').textContent = formatRM(total);
+}
+
+// ==================== FIXED ====================
+function renderFixed() {
+  const list = document.getElementById('fixedList');
+  list.innerHTML = '';
+  state.fixedItems.forEach((item, i) => {
+    const cat = state.categories.find(c => c.id === item.catId) || { icon: '📌', name: item.name };
+    const div = document.createElement('div');
+    div.className = 'fixed-item';
+    div.innerHTML = `
+      <input type="checkbox" id="fix${i}" onchange="updateFixedTotal()">
+      <span class="fixed-item-icon">${cat.icon}</span>
+      <div class="fixed-item-info">
+        <div class="fixed-item-name">${item.name}</div>
+        <div class="fixed-item-cat" style="display:flex;align-items:center;gap:6px">
+          ${cat.name}
+          <span style="font-size:11px;padding:2px 7px;border-radius:10px;cursor:pointer;background:${item.autoRecur?'var(--orange)':'var(--bg3)'};color:${item.autoRecur?'#000':'var(--text3)'};font-weight:${item.autoRecur?'600':'400'}"
+            onclick="toggleAutoRecur(${i})">🔄 ${item.autoRecur?'自动':'手动'}</span>
+        </div>
+      </div>
+      <div class="fixed-item-input">
+        RM <input type="number" id="fixAmt${i}" value="${item.amount||0}" min="0" step="0.01"
+          oninput="state.fixedItems[${i}].amount=parseFloat(this.value)||0;save();updateFixedTotal()">
+      </div>`;
+    list.appendChild(div);
+  });
+  updateFixedTotal();
+}
+
+function toggleAutoRecur(i) {
+  state.fixedItems[i].autoRecur = !state.fixedItems[i].autoRecur;
+  save();
+  renderFixed();
+  const item = state.fixedItems[i];
+  showToast(item.autoRecur ? '🔄 已开启自动记录：'+item.name : '✋ 已关闭自动记录：'+item.name);
+}
+
+function updateFixedTotal() {
+  let count = 0, total = 0;
+  state.fixedItems.forEach((item, i) => {
+    const cb = document.getElementById('fix'+i);
+    if(cb && cb.checked) { count++; total += item.amount || 0; }
+  });
+  document.getElementById('fixedCount').textContent = `已选 ${count} 项`;
+  document.getElementById('fixedTotal').textContent = formatRM(total);
+}
+
+function toggleSelectAll() {
+  const cbs = state.fixedItems.map((_, i) => document.getElementById('fix'+i)).filter(Boolean);
+  const allChecked = cbs.every(cb => cb.checked);
+  cbs.forEach(cb => cb.checked = !allChecked);
+  updateFixedTotal();
+}
+
+function recordFixed() {
+  let count = 0;
+  state.fixedItems.forEach((item, i) => {
+    const cb = document.getElementById('fix'+i);
+    if(cb && cb.checked && item.amount > 0) {
+      const cat = state.categories.find(c => c.id === item.catId) || { icon:'📌', name: item.name, id: item.catId };
+      state.records.unshift({
+        id: Date.now()+'_'+i, date: today(),
+        amount: item.amount, desc: item.name, type: 'expense', cat, ts: Date.now()
+      });
+      count++;
+    }
+  });
+  if(count === 0) { showToast('请先勾选项目并填写金额'); return; }
+  save(); updateTodaySpend();
+  showToast(`✅ 已记录 ${count} 项固定开销`);
+}
+
+// ==================== STATS ====================
+let statsFilterMode = 'month';
+function setStatsFilter(mode, btn) {
+  statsFilterMode = mode;
+  document.querySelectorAll('.stats-filter .filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderStats();
+}
+function renderStats() {
+  const cm = currentMonth();
+  document.getElementById('statsMonthBtn').textContent = cm;
+  let records = state.records;
+  if(statsFilterMode === 'month') records = records.filter(r => r.date.startsWith(cm));
+  const income = records.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
+  const expense = records.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0);
+  const saving = records.filter(r=>r.type==='saving').reduce((s,r)=>s+r.amount,0);
+  const balance = income - expense - saving;
+  document.getElementById('statIncome').textContent = formatRM(income);
+  document.getElementById('statExpense').textContent = formatRM(expense);
+  document.getElementById('statSaving').textContent = formatRM(saving);
+  document.getElementById('statBalance').textContent = formatRM(balance);
+
+  // budget
+  const budgetInfo = document.getElementById('budgetInfo');
+  const budgetCard = document.getElementById('budgetCard');
+  if(income > 0) {
+    const pct = Math.min((expense/income)*100, 100);
+    const budgetLeft = income - expense;
+    budgetCard.innerHTML = `
+      <div class="budget-title">📋 月度预算</div>
+      <div class="budget-bar-wrap">
+        <div class="budget-bar-bg"><div class="budget-bar-fill" style="width:${pct}%"></div></div>
+        <div class="budget-bar-info"><span>已用 ${formatRM(expense)}</span><span>收入 ${formatRM(income)}</span></div>
+        <div style="font-size:13px;color:var(--text2);margin-top:6px">结余可用：<span style="color:${budgetLeft>=0?'var(--green)':'var(--red)'};font-weight:600">${formatRM(budgetLeft)}</span></div>
+      </div>`;
+  } else {
+    budgetCard.innerHTML = `<div class="budget-title">📋 月度预算</div><div class="budget-empty">请先记录本月收入，才能计算预算 💰</div>`;
+  }
+
+  // category breakdown
+  const breakdown = document.getElementById('catBreakdown');
+  const expRecords = records.filter(r=>r.type==='expense');
+  if(expRecords.length === 0) {
+    breakdown.innerHTML = `<div class="chart-placeholder"><div class="icon">📊</div><p>这个月还没有记录</p></div>`;
+    return;
+  }
+  const catMap = {};
+  expRecords.forEach(r => {
+    const key = r.cat.id || 'other';
+    if(!catMap[key]) catMap[key] = { icon: r.cat.icon, name: r.cat.name, total: 0 };
+    catMap[key].total += r.amount;
+  });
+  const cats = Object.values(catMap).sort((a,b)=>b.total-a.total);
+  const maxAmt = cats[0]?.total || 1;
+  breakdown.innerHTML = `<div class="cat-breakdown"><div class="cat-breakdown-title">分类支出</div>${cats.map(c=>`
+    <div class="cat-row">
+      <div class="cat-row-icon">${c.icon}</div>
+      <div class="cat-row-info">
+        <div class="cat-row-name">${c.name}</div>
+        <div class="cat-row-bar"><div class="cat-row-bar-fill" style="width:${(c.total/maxAmt*100).toFixed(0)}%"></div></div>
+      </div>
+      <div class="cat-row-amount">${formatRM(c.total)}</div>
+    </div>`).join('')}</div>`;
+}
+
+function showCustomQuery() {
+  openModal('自定义区间查询', ['开始日期 (YYYY-MM-DD)', '结束日期 (YYYY-MM-DD)'], [], (v) => {
+    const from = v[0], to = v[1];
+    if(!from || !to) { showToast('请填写日期'); return; }
+    const recs = state.records.filter(r => r.date >= from && r.date <= to);
+    const inc = recs.filter(r=>r.type==='income').reduce((s,r)=>s+r.amount,0);
+    const exp = recs.filter(r=>r.type==='expense').reduce((s,r)=>s+r.amount,0);
+    const sav = recs.filter(r=>r.type==='saving').reduce((s,r)=>s+r.amount,0);
+    showToast(`${from} ~ ${to}\n收入${formatRM(inc)} 支出${formatRM(exp)} 储蓄${formatRM(sav)}`);
+    closeModal();
+  });
+}
+
+// ==================== RECORDS ====================
+let recordFilterMode = 'month';
+function setRecordFilter(mode, btn) {
+  recordFilterMode = mode;
+  document.querySelectorAll('.record-month-chip').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderRecords();
+}
+function renderRecords() {
+  const cm = currentMonth();
+  document.getElementById('recordMonthChip').textContent = cm;
+  let records = [...state.records];
+  if(recordFilterMode === 'month') records = records.filter(r => r.date.startsWith(cm));
+  records.sort((a,b) => b.date.localeCompare(a.date) || b.ts - a.ts);
+  const list = document.getElementById('recordList');
+  if(records.length === 0) {
+    list.innerHTML = `<div class="record-empty"><div class="icon">📋</div><p>这个月还没有记录</p></div>`;
+    return;
+  }
+  // group by date
+  const groups = {};
+  records.forEach(r => { if(!groups[r.date]) groups[r.date]=[]; groups[r.date].push(r); });
+  list.innerHTML = Object.keys(groups).sort((a,b)=>b.localeCompare(a)).map(date => `
+    <div class="record-group">
+      <div class="record-group-date">${formatDate(date)}</div>
+      ${groups[date].map(r => `
+        <div class="record-item" onclick="openEditModal(${JSON.stringify(r).replace(/"/g,'&quot;')})">
+          <div class="record-item-icon">${r.cat.icon}</div>
+          <div class="record-item-info">
+            <div class="record-item-cat">${r.cat.name}</div>
+            ${r.desc ? `<div class="record-item-note">${r.desc}</div>` : ''}
+          </div>
+          <div class="record-item-amount ${r.type}">${r.type==='income'?'+':''}${r.type==='saving'?'🏦 ':''}${formatRM(r.amount)}</div>
+        </div>`).join('')}
+    </div>`).join('');
+}
+
+// ==================== SETTINGS ====================
+const EMOJI_LIST = ['🍜','🍔','🚗','⛽','🛒','🏠','💊','🛡️','🎬','🛍️','🏦','👨‍👩‍👧','💡','🌐','📱','✈️','🎓','👗','💄','🏋️','🐶','🎵','📚','🎁','🍺','☕','🏥','💰','💸','📌','🛠️','🎮','🏡','🌿','🚀','⭐'];
+let selectedEmoji = '😀';
+
+function openEmojiPicker() {
+  const grid = document.getElementById('emojiGrid');
+  grid.style.display = grid.style.display === 'none' ? 'grid' : 'none';
+  if(grid.style.display === 'grid') {
+    grid.innerHTML = EMOJI_LIST.map(e => `<button class="emoji-option ${e===selectedEmoji?'selected':''}" onclick="selectEmoji('${e}')">${e}</button>`).join('');
+  }
+}
+function selectEmoji(e) {
+  selectedEmoji = e;
+  document.getElementById('newEmojiBtn').textContent = e;
+  document.getElementById('emojiGrid').style.display = 'none';
+}
+
+function addCategory() {
+  const name = document.getElementById('newCatName').value.trim();
+  const keywords = document.getElementById('newCatKeywords').value.trim();
+  if(!name) { showToast('请输入分类名称'); return; }
+  const id = 'c'+Date.now();
+  state.categories.push({ id, icon: selectedEmoji, name, keywords });
+  document.getElementById('newCatName').value = '';
+  document.getElementById('newCatKeywords').value = '';
+  selectedEmoji = '😀';
+  document.getElementById('newEmojiBtn').textContent = '😀';
+  save(); renderCatSettings();
+  showToast('✅ 已添加分类：'+name);
+}
+
+function renderCatSettings() {
+  const list = document.getElementById('catListSettings');
+  list.innerHTML = state.categories.map(cat => `
+    <div class="cat-list-item">
+      <div class="cat-list-icon">${cat.icon}</div>
+      <div class="cat-list-info">
+        <div class="cat-list-name">${cat.name}</div>
+        <div class="cat-list-keywords">${cat.keywords}</div>
+      </div>
+      <button class="cat-action edit" onclick="editCategory('${cat.id}')">编辑</button>
+      <button class="cat-action del" onclick="deleteCategory('${cat.id}')">删除</button>
+    </div>`).join('');
+}
+
+function editCategory(id) {
+  const cat = state.categories.find(c=>c.id===id);
+  if(!cat) return;
+  openModal('编辑分类', ['分类名称', '关键词（逗号分隔）'], [cat.name, cat.keywords], (v) => {
+    cat.name = v[0] || cat.name;
+    cat.keywords = v[1] || cat.keywords;
+    save(); renderCatSettings(); closeModal();
+    showToast('✅ 已更新');
+  });
+}
+
+function deleteCategory(id) {
+  if(!confirm('确定删除这个分类？')) return;
+  state.categories = state.categories.filter(c=>c.id!==id);
+  save(); renderCatSettings();
+  showToast('已删除分类');
+}
+
+// ==================== EDIT MODAL ====================
+function openEditModal(record) {
+  if(typeof record === 'string') try { record = JSON.parse(record); } catch(e) { return; }
+  openModal('修改记录', ['金额 (RM)', '备注'], [record.amount, record.desc||''], (v) => {
+    const r = state.records.find(r=>r.id===record.id);
+    if(r) { r.amount = parseFloat(v[0])||r.amount; r.desc = v[1]; }
+    save(); updateTodaySpend(); closeModal();
+    if(currentTab==='jilu') renderRecords();
+    showToast('✅ 已更新');
+  });
+}
+
+// ==================== GENERIC MODAL ====================
+let modalCallback = null;
+function openModal(title, placeholders, defaults, cb) {
+  document.getElementById('modalTitle').textContent = title;
+  modalCallback = cb;
+  const inputs = ['modalInput1','modalInput2','modalInput3'];
+  inputs.forEach((id,i) => {
+    const el = document.getElementById(id);
+    if(i < placeholders.length) {
+      el.style.display = 'block';
+      el.placeholder = placeholders[i];
+      el.value = defaults[i] || '';
+    } else { el.style.display = 'none'; }
+  });
+  document.getElementById('modal').classList.add('open');
+}
+function closeModal() { document.getElementById('modal').classList.remove('open'); }
+document.getElementById('modalConfirm').onclick = () => {
+  if(modalCallback) {
+    const v = ['modalInput1','modalInput2','modalInput3'].map(id => document.getElementById(id).value);
+    modalCallback(v);
+  }
+};
+
+// ==================== TOAST ====================
+let toastTimer;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2500);
+}
+
+// ==================== INIT ====================
+updateTodaySpend();
+
+// ==================== AUTO RECURRING ====================
+function checkAutoRecur() {
+  const cm = currentMonth();
+  if(state.lastAutoRecurMonth === cm) return; // already ran this month
+  const autoItems = state.fixedItems.filter(item => item.autoRecur && item.amount > 0);
+  if(autoItems.length === 0) return;
+  // record the 1st of this month
+  const d = new Date();
+  const firstOfMonth = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-01`;
+  let count = 0;
+  autoItems.forEach((item, idx) => {
+    const cat = state.categories.find(c => c.id === item.catId) || { icon: '📌', name: item.name, id: item.catId };
+    // check not already recorded this month
+    const alreadyDone = state.records.some(r =>
+      r.date.startsWith(cm) && r.desc === item.name && r.type === 'expense' && r.amount === item.amount && r.recurAuto
+    );
+    if(!alreadyDone) {
+      state.records.unshift({
+        id: Date.now()+'_auto_'+idx,
+        date: firstOfMonth,
+        amount: item.amount,
+        desc: item.name,
+        type: 'expense',
+        cat,
+        ts: Date.now(),
+        recurAuto: true
+      });
+      count++;
+    }
+  });
+  state.lastAutoRecurMonth = cm;
+  save();
+  if(count > 0) {
+    updateTodaySpend();
+    setTimeout(() => showToast(`🔄 已自动记录 ${count} 项固定开销`), 1500);
+  }
+}
+checkAutoRecur();
+
+// Register SW
+if('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('./sw.js').catch(()=>{});
+}
+
+// PWA install prompt
+let deferredPrompt;
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  deferredPrompt = e;
+  // show a subtle install hint
+  setTimeout(() => showToast('💡 可以添加到主屏幕使用'), 2000);
+});
+</script>
+</body>
+</html>
