@@ -181,9 +181,14 @@
   <div class="header">
     <div class="header-top">
       <div class="logo"><span class="logo-icon">💸</span> moneylovesme</div>
-      <div class="today-spend">今日支出 <span id="todaySpend">RM0.00</span></div>
+      <div class="today-spend" style="display:flex;align-items:center;gap:8px">
+        <span id="budgetDisplay" onclick="openBudgetSetting()" style="cursor:pointer"></span>
+      </div>
     </div>
   </div>
+
+  <!-- BUDGET BANNER -->
+  <div id="budgetBanner" style="display:none;margin:0 16px 4px;padding:10px 14px;border-radius:10px;font-size:13px;font-weight:600;text-align:center;cursor:pointer" onclick="openBudgetSetting()"></div>
 
   <!-- TABS -->
   <div class="tabs">
@@ -342,6 +347,7 @@ let state = JSON.parse(localStorage.getItem('mh_state') || 'null') || {
     { catId: 'c14', name: '网费', amount: 0, autoRecur: false },
   ],
   lastAutoRecurMonth: '',
+  dailyBudget: 0,
   statsFilter: 'month',
   recordFilter: 'month',
 };
@@ -494,10 +500,71 @@ function addMsg(text, type) {
 }
 
 // ==================== TODAY SPEND ====================
+function getTodayEffectiveBudget() {
+  // sum up rollover from previous days this month
+  if(!state.dailyBudget || state.dailyBudget <= 0) return 0;
+  const t = today();
+  const d = new Date();
+  const todayDay = d.getDate();
+  let rollover = 0;
+  for(let day = 1; day < todayDay; day++) {
+    const dateStr = `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(day).padStart(2,'0')}`;
+    const spent = state.records.filter(r => r.date === dateStr && r.type === 'expense').reduce((s,r) => s+r.amount, 0);
+    const dayBudget = state.dailyBudget + rollover;
+    rollover = dayBudget - spent; // positive = saved, negative = overspent
+  }
+  return state.dailyBudget + rollover;
+}
+
 function updateTodaySpend() {
   const t = today();
   const total = state.records.filter(r => r.date === t && r.type === 'expense').reduce((s,r) => s+r.amount, 0);
-  document.getElementById('todaySpend').textContent = formatRM(total);
+  const budget = state.dailyBudget;
+  const display = document.getElementById('budgetDisplay');
+  const banner = document.getElementById('budgetBanner');
+
+  if(!budget || budget <= 0) {
+    display.innerHTML = `今日支出 <span style="color:var(--orange);font-weight:600">${formatRM(total)}</span> <span style="color:var(--text3);font-size:11px">⚙️ 设预算</span>`;
+    banner.style.display = 'none';
+    return;
+  }
+
+  const effectiveBudget = getTodayEffectiveBudget();
+  const remaining = effectiveBudget - total;
+  const isOver = remaining < 0;
+
+  display.innerHTML = `今日支出 <span style="color:${isOver?'var(--red)':'var(--orange)'};font-weight:600">${formatRM(total)}</span>`;
+
+  if(isOver) {
+    banner.style.display = 'block';
+    banner.style.background = 'rgba(224,82,82,0.15)';
+    banner.style.border = '1px solid var(--red)';
+    banner.style.color = 'var(--red)';
+    banner.innerHTML = `⚠️ 超出预算！今日剩余 <strong style="color:var(--red)">${formatRM(remaining)}</strong>（预算 ${formatRM(effectiveBudget)}）`;
+  } else {
+    banner.style.display = 'block';
+    banner.style.background = 'rgba(74,222,128,0.1)';
+    banner.style.border = '1px solid rgba(74,222,128,0.3)';
+    banner.style.color = 'var(--green)';
+    const rolloverAmt = effectiveBudget - budget;
+    if(rolloverAmt > 0) {
+      banner.innerHTML = `✅ 今日可用 <strong style="color:var(--green)">${formatRM(effectiveBudget)}</strong>（含节省带来 +${formatRM(rolloverAmt)}）· 剩余 ${formatRM(remaining)}`;
+    } else {
+      banner.innerHTML = `✅ 今日剩余 <strong style="color:var(--green)">${formatRM(remaining)}</strong> / ${formatRM(effectiveBudget)}`;
+    }
+  }
+}
+
+function openBudgetSetting() {
+  openModal('设定每日预算', ['每日预算金额 (RM)', ''], [state.dailyBudget || '', ''], (v) => {
+    const amt = parseFloat(v[0]);
+    if(isNaN(amt) || amt < 0) { showToast('请输入正确金额'); return; }
+    state.dailyBudget = amt;
+    save();
+    closeModal();
+    updateTodaySpend();
+    showToast(amt === 0 ? '已关闭每日预算' : `✅ 每日预算设为 ${formatRM(amt)}`);
+  });
 }
 
 // ==================== FIXED ====================
